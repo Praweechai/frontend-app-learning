@@ -24,6 +24,7 @@ import messages from './messages';
 import HiddenAfterDue from './hidden-after-due';
 import { UnitNavigation } from './sequence-navigation';
 import SequenceContent from './SequenceContent';
+import useInOrderLock from '../../../elmp/useInOrderLock';
 
 const Sequence = ({
   unitId,
@@ -47,6 +48,8 @@ const Sequence = ({
   const unit = useModel('units', unitId);
   const sequenceStatus = useSelector(state => state.courseware.sequenceStatus);
   const sequenceMightBeUnit = useSelector(state => state.courseware.sequenceMightBeUnit);
+  // ELMP Plan 7 · CL-3: Course Maker "lessons one after another" (staff never locked)
+  const inOrderLock = useInOrderLock(courseId, sequenceId, Boolean(originalUserIsStaff || isStaff));
 
   const handleNext = () => {
     const nextIndex = sequence.unitIds.indexOf(unitId) + 1;
@@ -164,7 +167,10 @@ const Sequence = ({
     return <HiddenAfterDue courseId={courseId} />;
   }
 
-  const gated = sequence && sequence.gatedContent !== undefined && sequence.gatedContent.gated;
+  const nativeGated = sequence && sequence.gatedContent !== undefined && sequence.gatedContent.gated;
+  const gated = Boolean(nativeGated || inOrderLock.locked);
+  const lock = !nativeGated && inOrderLock.locked
+    ? { prereqSectionName: inOrderLock.prevTitle, prereqId: inOrderLock.prevId } : null;
 
   const renderUnitNavigation = (isAtTop) => (
     <UnitNavigation
@@ -215,15 +221,18 @@ const Sequence = ({
           </div>
 
           <div className="unit-container flex-grow-1 pt-4">
-            <SequenceContent
-              courseId={courseId}
-              gated={gated}
-              sequenceId={sequenceId}
-              unitId={unitId}
-              unitLoadedHandler={handleUnitLoaded}
-              isOriginalUserStaff={originalUserIsStaff}
-              renderUnitNavigation={renderUnitNavigation}
-            />
+            {inOrderLock.pending ? <PageLoading srMessage={intl.formatMessage(messages.loadingSequence)} /> : (
+              <SequenceContent
+                courseId={courseId}
+                gated={gated}
+                lock={lock}
+                sequenceId={sequenceId}
+                unitId={unitId}
+                unitLoadedHandler={handleUnitLoaded}
+                isOriginalUserStaff={originalUserIsStaff}
+                renderUnitNavigation={renderUnitNavigation}
+              />
+            )}
             {unitHasLoaded && renderUnitNavigation(false)}
           </div>
         </main>

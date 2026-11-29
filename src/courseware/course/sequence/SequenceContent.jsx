@@ -11,6 +11,7 @@ const ContentLock = React.lazy(() => import('./content-lock'));
 
 const SequenceContent = ({
   gated,
+  lock,
   courseId,
   sequenceId,
   unitId,
@@ -38,8 +39,8 @@ const SequenceContent = ({
         <ContentLock
           courseId={courseId}
           sequenceTitle={sequence.title}
-          prereqSectionName={sequence.gatedContent.prereqSectionName}
-          prereqId={sequence.gatedContent.prereqId}
+          prereqSectionName={lock ? lock.prereqSectionName : sequence.gatedContent.prereqSectionName}
+          prereqId={lock ? lock.prereqId : sequence.gatedContent.prereqId}
         />
       </Suspense>
     );
@@ -69,6 +70,8 @@ const SequenceContent = ({
 
 SequenceContent.propTypes = {
   gated: PropTypes.bool.isRequired,
+  // ELMP Plan 7 · CL-3: lessons in order — the lesson to finish first (instead of Open edX's own prerequisite)
+  lock: PropTypes.shape({ prereqSectionName: PropTypes.string, prereqId: PropTypes.string }),
   courseId: PropTypes.string.isRequired,
   sequenceId: PropTypes.string.isRequired,
   unitId: PropTypes.string,
@@ -79,6 +82,7 @@ SequenceContent.propTypes = {
 
 SequenceContent.defaultProps = {
   unitId: null,
+  lock: null,
 };
 
 export default SequenceContent;

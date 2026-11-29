@@ -7,6 +7,7 @@ import {
 
 import { useModel } from '../generic/model-store';
 import { useContextId } from '../data/hooks';
+import { lockedLessons, useInOrder } from './useInOrderLock';
 
 // The kit's links take `href`; inside the app we route without a page reload.
 export const RouterLink = forwardRef(({ href, children, ...rest }, ref) => (
@@ -20,7 +21,7 @@ RouterLink.propTypes = { href: PropTypes.string.isRequired, children: PropTypes.
 // Course blocks → kit outline. Hidden blocks are left out. "Current" = first unfinished subsection in the
 // section Open edX marks as the resume point (the upstream outline opens that section too).
 export const outlineSections = ({
-  courseId, sectionIds = [], sections = {}, sequences = {},
+  courseId, sectionIds = [], sections = {}, sequences = {}, lockedIds = new Set(),
 }) => {
   const visible = sectionIds.map((id) => sections[id]).filter((s) => s && !s.hideFromTOC);
   const resume = visible.find((s) => s.resumeBlock);
@@ -34,10 +35,10 @@ export const outlineSections = ({
       .map((seq) => ({
         id: seq.id,
         title: seq.title,
-        href: seq.showLink ? `/course/${courseId}/${seq.id}` : undefined,
+        href: seq.showLink && !lockedIds.has(seq.id) ? `/course/${courseId}/${seq.id}` : undefined,
         complete: Boolean(seq.complete),
         current: seq.id === currentId,
-        locked: !seq.showLink,
+        locked: !seq.showLink || lockedIds.has(seq.id), // + Plan 7 CL-3 lessons in order
         minutes: seq.effortTime ? Math.ceil(seq.effortTime / 60) : undefined,
       })),
   }));
@@ -48,12 +49,17 @@ const CourseHomeOutline = ({ sectionIds, sections }) => {
   const intl = useClassroomIntl();
   const courseId = useContextId();
   const { courseBlocks: { sequences = {} } = {} } = useModel('outline', courseId) || {};
+  const { inOrder } = useInOrder(courseId);
+  const { isStaff, originalUserIsStaff } = useModel('courseHomeMeta', courseId) || {};
+  const lockedIds = lockedLessons({
+    inOrder, isStaff: Boolean(isStaff || originalUserIsStaff), sectionOrder: sectionIds, sections, sequences,
+  });
   return (
     <LinkContext.Provider value={RouterLink}>
       <CourseOutline
         title={intl.formatMessage(kitMessages.outlineTitle)}
         sections={outlineSections({
-          courseId, sectionIds, sections, sequences,
+          courseId, sectionIds, sections, sequences, lockedIds,
         })}
       />
     </LinkContext.Provider>

@@ -7,10 +7,12 @@ import { ID } from '../courseware/course/sidebar/sidebars/course-outline/constan
 import { useCourseOutlineSidebar } from '../courseware/course/sidebar/sidebars/course-outline/hooks';
 import { RouterLink } from './CourseHomeOutline';
 import { TOGGLE_EVENT, announceOutlineState } from './outlineEvents';
+import { lockedLessons, useInOrder } from './useInOrderLock';
+import { useModel } from '../generic/model-store';
 
 // Courseware outline → kit drawer: one group per subsection, its units as rows (S-76).
 export const drawerOutline = ({
-  courseId, unitId, sectionOrder, sections = {}, sequences = {}, units = {},
+  courseId, unitId, sectionOrder, sections = {}, sequences = {}, units = {}, lockedIds = new Set(),
 }) => {
   const order = sectionOrder?.length ? sectionOrder : Object.keys(sections);
   return order
@@ -27,7 +29,7 @@ export const drawerOutline = ({
         href: `/course/${courseId}/${seq.id}/${id}`,
         complete: Boolean(units[id].complete),
         current: id === unitId,
-        locked: seq.type === 'lock',
+        locked: seq.type === 'lock' || lockedIds.has(seq.id), // + Plan 7 CL-3 lessons in order
       })),
     }));
 };
@@ -50,10 +52,15 @@ export const ElmpOutlineDrawer = () => {
   const sectionOrder = useSelector((state) => state.models.coursewareMeta?.[courseId]?.sectionIds);
   // Player 4: certificate row at the end of the outline, unlocked by a passing grade → the course-finished page
   const passed = useSelector((state) => Boolean(state.models.coursewareMeta?.[courseId]?.userHasPassingGrade));
+  const { inOrder } = useInOrder(courseId);
+  const { isStaff, originalUserIsStaff } = useModel('courseHomeMeta', courseId) || {};
   if (isActiveEntranceExam) { return null; }
   if (currentSidebar !== ID) { return shouldDisplayFullScreen ? null : <OutlineRail onOpen={handleToggleCollapse} />; }
+  const lockedIds = lockedLessons({
+    inOrder, isStaff: Boolean(isStaff || originalUserIsStaff), sectionOrder, sections, sequences,
+  });
   const outline = drawerOutline({
-    courseId, unitId, sectionOrder, sections, sequences, units,
+    courseId, unitId, sectionOrder, sections, sequences, units, lockedIds,
   });
   return (
     <LinkContext.Provider value={RouterLink}>
