@@ -37,3 +37,7 @@
 .elmp-read { position: fixed; top: 0; left: 0; right: 0; z-index: 1031; pointer-events: none; }
 /* End-of-page card under the lesson (SequenceContainerSlot). */
 .elmp-end { padding: 0 16px 24px; }
+
+/* Owner 2026-12-01: the last page is not done yet (quiz not passed) → nothing offers to complete the course */
+.elmp-unfinished-end .unit-navigation .next-button,
+.elmp-unfinished-end .cls3-arrow--next { visibility: hidden; }

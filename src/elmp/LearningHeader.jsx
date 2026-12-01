@@ -20,6 +20,7 @@ import PlayerActivity, { originOf, usePlayerActivity } from './PlayerActivity';
 import { playerPosition } from './playerPosition';
 import { runShortcut, usePlayerShortcuts } from './playerKeys';
 import SideArrows from './SideArrows';
+import useScores from './useScores';
 
 // Course pages get the Classroom header (S-75); the player gets its own top bar (S-76).
 const PAGE_ROUTES = [
@@ -42,7 +43,6 @@ export const dashboardLinks = (config = getConfig()) => {
   const base = (config.ELMP_CLASSROOM_HOME_URL || '/learner-dashboard/').replace(/\/$/, '');
   return {
     home: `${base}/`,
-    courses: `${base}/courses`,
     grades: `${base}/grades`,
     progress: `${base}/progress`,
     certificates: `${base}/certificates`,
@@ -116,6 +116,7 @@ const PlayerHeader = ({
   const title = useSelector((state) => courseTitle || state.models.coursewareMeta?.[courseId]?.title || '');
   const sectionOrder = useSelector((state) => state.models.coursewareMeta?.[courseId]?.sectionIds);
   const outlineData = useSelector(getCourseOutline);
+  const scores = useScores(courseId);
   const outline = useOutlineState();
   const unitTitle = useSelector((state) => state.models.units?.[unitId]?.title || '');
   const kitIntl = useClassroomIntl();
@@ -127,8 +128,8 @@ const PlayerHeader = ({
   useLessonDisplay(lessonFrame, display.settings, originOf(config.LMS_BASE_URL));
 
   const units = useMemo(() => flattenOutline(drawerOutline({
-    courseId, unitId, sectionOrder, ...(outlineData || {}),
-  })), [courseId, unitId, sectionOrder, outlineData]);
+    courseId, unitId, sectionOrder, scores, ...(outlineData || {}),
+  })), [courseId, unitId, sectionOrder, outlineData, scores]);
 
   // F-94 AC-2: "Unit 3 of 8, Hand hygiene" is read out when the unit changes.
   const announcement = [

@@ -7,11 +7,14 @@ import { ID } from '../courseware/course/sidebar/sidebars/course-outline/constan
 import { useCourseOutlineSidebar } from '../courseware/course/sidebar/sidebars/course-outline/hooks';
 import { RouterLink } from './CourseHomeOutline';
 import { TOGGLE_EVENT, announceOutlineState } from './outlineEvents';
+import { withScores } from './unitProgress';
+import useScores from './useScores';
 
 // Courseware outline → kit drawer: one group per subsection, its units as rows (S-76).
 export const drawerOutline = ({
-  courseId, unitId, sectionOrder, sections = {}, sequences = {}, units = {},
+  courseId, unitId, sectionOrder, sections = {}, sequences = {}, units: allUnits = {}, scores,
 }) => {
+  const units = withScores(allUnits, sequences, scores);
   const order = sectionOrder?.length ? sectionOrder : Object.keys(sections);
   return order
     .flatMap((id) => sections[id]?.sequenceIds || [])
@@ -50,10 +53,11 @@ export const ElmpOutlineDrawer = () => {
   const sectionOrder = useSelector((state) => state.models.coursewareMeta?.[courseId]?.sectionIds);
   // Player 4: certificate row at the end of the outline, unlocked by a passing grade → the course-finished page
   const passed = useSelector((state) => Boolean(state.models.coursewareMeta?.[courseId]?.userHasPassingGrade));
+  const scores = useScores(courseId);
   if (isActiveEntranceExam) { return null; }
   if (currentSidebar !== ID) { return shouldDisplayFullScreen ? null : <OutlineRail onOpen={handleToggleCollapse} />; }
   const outline = drawerOutline({
-    courseId, unitId, sectionOrder, sections, sequences, units,
+    courseId, unitId, sectionOrder, sections, sequences, units, scores,
   });
   return (
     <LinkContext.Provider value={RouterLink}>
